@@ -1,0 +1,17 @@
+# Requisitos de instalación para ORM MongoEngine con Flask
+# 
+# 1. Instalar estos paquetes antes de ejecutar el código:
+
+Flask==2.3.3
+mongoengine==0.27.0
+pymongo==4.5.0
+flask-mongoengine==1.0.0
+
+# Instalación usando pip:
+# pip install -r requirements.txt
+#
+# O instalar individualmente:
+# pip install Flask
+# pip install mongoengine
+# pip install pymongo
+# pip install flask-mongoengine

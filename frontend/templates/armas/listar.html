@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item active">Armas</li>
+{% endblock %}
+
+{% block icono_titulo %}
+    <i class="bi bi-shield-fill"></i>
+{% endblock %}
+
+{% block acciones_titulo %}
+    <div class="float-end">
+        <a href="{{ url_for('crear_arma') }}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Nueva Arma
+        </a>
+    </div>
+{% endblock %}
+
+{% block subtitulo %}
+    <p class="text-muted">
+        Total de armas: <strong>{{ total }}</strong>
+    </p>
+{% endblock %}
+
+{% block contenido %}
+{% if armas %}
+<!-- Vista de tarjetas para armas -->
+<div class="row g-4">
+    {% for arma in armas %}
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 arma-card">
+            <div class="card-header bg-{{ arma.tier|tier_color }} text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        {{ arma.tier|tier_emoji }} {{ arma.nombre }}
+                    </h5>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-light" type="button" 
+                                data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="editarArma('{{ arma.nombre }}')">
+                                    <i class="bi bi-pencil"></i> Editar
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button type="button" class="dropdown-item text-danger" 
+                                        onclick="eliminarArma('{{ arma.nombre }}')">
+                                    <i class="bi bi-trash"></i> Eliminar
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- Información principal -->
+                <div class="mb-3">
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">Tipo:</small>
+                            <div class="fw-bold">
+                                <i class="bi bi-{{ obtener_icono_arma(arma.tipo) }}"></i>
+                                {{ arma.tipo }}
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Tier:</small>
+                            <div>
+                                <span class="badge bg-{{ arma.tier|tier_color }}">
+                                    {{ arma.tier|tier_emoji }} {{ arma.tier }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Estadísticas del arma -->
+                <div class="mb-3">
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">Daño:</small>
+                            <div class="d-flex align-items-center">
+                                <span class="fw-bold text-danger">{{ arma.daño }}</span>
+                                <div class="progress ms-2" style="width: 40px; height: 6px;">
+                                    <div class="progress-bar bg-danger" 
+                                         style="width: {{ (arma.daño / 1000 * 100)|round }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Rareza:</small>
+                            <div>
+                                <span class="badge bg-{{ obtener_color_rareza(arma.rareza) }}">
+                                    {{ obtener_emoji_rareza(arma.rareza) }} {{ arma.rareza }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Juego -->
+                <div class="mb-3">
+                    <small class="text-muted">Juego:</small>
+                    <div>
+                        <span class="badge bg-light text-dark">
+                            <i class="bi bi-controller"></i> {{ arma.juego }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Descripción -->
+                {% if arma.descripcion %}
+                <div class="mb-3">
+                    <small class="text-muted">Descripción:</small>
+                    <p class="small mb-0">{{ arma.descripcion }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Información adicional -->
+                {% if arma.fecha_creacion %}
+                <div class="text-muted small">
+                    <i class="bi bi-calendar3"></i>
+                    Creado: {{ arma.fecha_creacion.strftime('%d/%m/%Y') if arma.fecha_creacion else 'N/A' }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card-footer">
+                <div class="d-flex justify-content-between">
+                    <button class="btn btn-sm btn-outline-success" 
+                            onclick="mostrarDetallesArma('{{ arma.nombre }}')">
+                        <i class="bi bi-eye"></i> Detalles
+                    </button>
+                    <button class="btn btn-sm btn-success" 
+                            onclick="editarArma('{{ arma.nombre }}')">
+                        <i class="bi bi-pencil"></i> Editar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Estadísticas rápidas -->
+<div class="row mt-5">
+    <div class="col-12">
+        <h4><i class="bi bi-graph-up"></i> Estadísticas de Armas</h4>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h5>{{ armas|selectattr('tipo', 'equalto', 'Espada')|list|length }}</h5>
+                <p class="mb-0"><i class="bi bi-sword"></i> Espadas</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h5>{{ armas|selectattr('tipo', 'equalto', 'Arco')|list|length }}</h5>
+                <p class="mb-0"><i class="bi bi-bullseye"></i> Arcos</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h5>{{ armas|selectattr('tipo', 'equalto', 'Magia')|list|length }}</h5>
+                <p class="mb-0"><i class="bi bi-star-fill"></i> Magia</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body text-center">
+                <h5>{{ armas|selectattr('rareza', 'equalto', 'Legendario')|list|length }}</h5>
+                <p class="mb-0"><i class="bi bi-gem"></i> Legendarias</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- Estado vacío -->
+<div class="row">
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="bi bi-shield-x display-1 text-muted"></i>
+            <h3 class="mt-3">No hay armas registradas</h3>
+            <p class="text-muted">
+                Aún no hay armas en la base de datos. ¡Crea la primera!
+            </p>
+            <div class="mt-4">
+                <a href="{{ url_for('crear_arma') }}" class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> Crear primera arma
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Modal para detalles del arma -->
+<div class="modal fade" id="modalDetallesArma" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalles del Arma</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalDetallesArmaContent">
+                <!-- Contenido cargado dinámicamente -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block css_adicional %}
+<style>
+.arma-card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.arma-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.progress {
+    height: 6px;
+}
+
+.badge {
+    font-size: 0.75em;
+}
+
+/* Efectos especiales para rareza */
+.rareza-legendario {
+    background: linear-gradient(45deg, #ffd700, #ffed4e) !important;
+    color: #333 !important;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+    animation: brillar 2s ease-in-out infinite alternate;
+}
+
+.rareza-epico {
+    background: linear-gradient(45deg, #8b5cf6, #a855f7) !important;
+}
+
+.rareza-raro {
+    background: linear-gradient(45deg, #3b82f6, #6366f1) !important;
+}
+
+.rareza-comun {
+    background: #6b7280 !important;
+}
+
+@keyframes brillar {
+    from { box-shadow: 0 0 5px rgba(255, 215, 0, 0.5); }
+    to { box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
+}
+</style>
+{% endblock %}
+
+{% block js_adicional %}
+<script>
+// Funciones para iconos y colores
+function obtenerIconoArma(tipo) {
+    const iconos = {
+        'Espada': 'sword',
+        'Arco': 'bullseye', 
+        'Magia': 'star-fill',
+        'Hacha': 'hammer',
+        'Lanza': 'arrow-up',
+        'Pistola': 'gun',
+        'Rifle': 'crosshair'
+    };
+    return iconos[tipo] || 'shield';
+}
+
+function obtenerColorRareza(rareza) {
+    const colores = {
+        'Legendario': 'warning',
+        'Épico': 'primary',
+        'Raro': 'info',
+        'Común': 'secondary'
+    };
+    return colores[rareza] || 'secondary';
+}
+
+function obtenerEmojiRareza(rareza) {
+    const emojis = {
+        'Legendario': '💎',
+        'Épico': '🔮',
+        'Raro': '⭐',
+        'Común': '⚪'
+    };
+    return emojis[rareza] || '⚪';
+}
+
+function mostrarDetallesArma(nombre) {
+    const modal = new bootstrap.Modal(document.getElementById('modalDetallesArma'));
+    document.getElementById('modalDetallesArmaContent').innerHTML = 
+        '<div class="text-center"><div class="spinner-border" role="status"></div></div>';
+    modal.show();
+    
+    // Simulación de carga de datos
+    setTimeout(() => {
+        document.getElementById('modalDetallesArmaContent').innerHTML = 
+            `<p>Cargando detalles de <strong>${nombre}</strong>...</p>
+             <p><em>Esta funcionalidad se puede expandir para mostrar información detallada via API.</em></p>`;
+    }, 500);
+}
+
+function editarArma(nombre) {
+    // Placeholder para funcionalidad de edición
+    alert(`Funcionalidad de edición para "${nombre}" - Por implementar`);
+}
+
+function eliminarArma(nombre) {
+    if (confirm(`¿Estás seguro de que deseas eliminar el arma "${nombre}"?`)) {
+        // Placeholder para funcionalidad de eliminación
+        alert(`Eliminar "${nombre}" - Por implementar`);
+    }
+}
+
+// Agregar efectos especiales a armas legendarias
+document.addEventListener('DOMContentLoaded', function() {
+    const armasLegendarias = document.querySelectorAll('.badge:contains("Legendario")');
+    armasLegendarias.forEach(badge => {
+        if (badge.textContent.includes('Legendario')) {
+            badge.classList.add('rareza-legendario');
+        }
+    });
+});
+
+// Filtros dinámicos por tipo
+function filtrarPorTipo(tipo) {
+    const tarjetas = document.querySelectorAll('.arma-card');
+    tarjetas.forEach(tarjeta => {
+        const tipoArma = tarjeta.querySelector('.fw-bold').textContent.trim();
+        if (tipo === 'todos' || tipoArma.includes(tipo)) {
+            tarjeta.parentElement.style.display = 'block';
+        } else {
+            tarjeta.parentElement.style.display = 'none';
+        }
+    });
+}
+
+// Ordenar armas
+function ordenarArmas(criterio) {
+    const contenedor = document.querySelector('.row.g-4');
+    const tarjetas = Array.from(contenedor.children);
+    
+    tarjetas.sort((a, b) => {
+        switch(criterio) {
+            case 'nombre':
+                const nombreA = a.querySelector('.card-title').textContent.trim();
+                const nombreB = b.querySelector('.card-title').textContent.trim();
+                return nombreA.localeCompare(nombreB);
+            case 'daño':
+                const dañoA = parseInt(a.querySelector('.text-danger').textContent);
+                const dañoB = parseInt(b.querySelector('.text-danger').textContent);
+                return dañoB - dañoA;
+            case 'tier':
+                const tierA = a.querySelector('.badge').textContent.trim().slice(-1);
+                const tierB = b.querySelector('.badge').textContent.trim().slice(-1);
+                return tierA.localeCompare(tierB);
+            default:
+                return 0;
+        }
+    });
+    
+    // Reorganizar elementos
+    tarjetas.forEach(tarjeta => contenedor.appendChild(tarjeta));
+}
+</script>
+{% endblock %}

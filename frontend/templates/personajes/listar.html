@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item active">Personajes</li>
+{% endblock %}
+
+{% block icono_titulo %}
+    <i class="bi bi-people-fill"></i>
+{% endblock %}
+
+{% block acciones_titulo %}
+    <div class="float-end">
+        <a href="{{ url_for('crear_personaje') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nuevo Personaje
+        </a>
+    </div>
+{% endblock %}
+
+{% block subtitulo %}
+    <p class="text-muted">
+        Total de personajes: <strong>{{ total }}</strong>
+        {% if filtros %}
+            (filtrado)
+        {% endif %}
+    </p>
+{% endblock %}
+
+{% block contenido %}
+<!-- Filtros de búsqueda -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-funnel-fill"></i> Filtros de Búsqueda</h5>
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('listar_personajes') }}">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            {{ form.tier.label(class="form-label") }}
+                            {{ form.tier(class="form-select") }}
+                        </div>
+                        <div class="col-md-3">
+                            {{ form.juego.label(class="form-label") }}
+                            {{ form.juego(class="form-control", placeholder="Nombre del juego") }}
+                        </div>
+                        <div class="col-md-3">
+                            {{ form.puntuacion_min.label(class="form-label") }}
+                            {{ form.puntuacion_min(class="form-control", placeholder="Ej: 70") }}
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="btn-group w-100">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-search"></i> Filtrar
+                                </button>
+                                <a href="{{ url_for('listar_personajes') }}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-x-circle"></i> Limpiar
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if personajes %}
+<!-- Resumen de filtros aplicados -->
+{% if filtros %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            <strong>Filtros aplicados:</strong>
+            {% if filtros.tier %}
+                Tier: <span class="badge bg-{{ filtros.tier|tier_color }}">{{ filtros.tier }}</span>
+            {% endif %}
+            {% if filtros.juego %}
+                Juego: <span class="badge bg-secondary">{{ filtros.juego }}</span>
+            {% endif %}
+            {% if filtros.puntuacion_min %}
+                Puntuación mín: <span class="badge bg-dark">{{ filtros.puntuacion_min }}+</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Vista de tarjetas para personajes -->
+<div class="row g-4">
+    {% for personaje in personajes %}
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 personaje-card">
+            <div class="card-header bg-{{ personaje.tier|tier_color }} text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        {{ personaje.tier|tier_emoji }} {{ personaje.nombre }}
+                    </h5>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-light" type="button" 
+                                data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('editar_personaje', nombre=personaje.nombre) }}">
+                                    <i class="bi bi-pencil"></i> Editar
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="POST" action="{{ url_for('eliminar_personaje', nombre=personaje.nombre) }}" 
+                                      class="d-inline" onsubmit="return confirm('¿Estás seguro de eliminar este personaje?')">
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-trash"></i> Eliminar
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- Información principal -->
+                <div class="mb-3">
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">Juego:</small>
+                            <div class="fw-bold">{{ personaje.juego }}</div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Tier:</small>
+                            <div>
+                                <span class="badge bg-{{ personaje.tier|tier_color }}">
+                                    {{ personaje.tier|tier_emoji }} {{ personaje.tier }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Puntuación con barra de progreso -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="text-muted">Puntuación:</small>
+                        <span class="fw-bold">{{ personaje.puntuacion }}/100</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar bg-{{ personaje.tier|tier_color }}" 
+                             style="width: {{ personaje.puntuacion }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Descripción -->
+                {% if personaje.descripcion %}
+                <div class="mb-3">
+                    <small class="text-muted">Descripción:</small>
+                    <p class="small mb-0">{{ personaje.descripcion }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Habilidades -->
+                {% if personaje.habilidades %}
+                <div class="mb-3">
+                    <small class="text-muted">Habilidades:</small>
+                    <div class="mt-1">
+                        {% for habilidad in personaje.habilidades %}
+                            <span class="badge bg-light text-dark me-1 mb-1">{{ habilidad }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Información adicional -->
+                {% if personaje.fecha_creacion %}
+                <div class="text-muted small">
+                    <i class="bi bi-calendar3"></i>
+                    Creado: {{ personaje.fecha_creacion.strftime('%d/%m/%Y') if personaje.fecha_creacion else 'N/A' }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card-footer">
+                <div class="d-flex justify-content-between">
+                    <button class="btn btn-sm btn-outline-primary" 
+                            onclick="mostrarDetalles('{{ personaje.nombre }}')">
+                        <i class="bi bi-eye"></i> Detalles
+                    </button>
+                    <a href="{{ url_for('editar_personaje', nombre=personaje.nombre) }}" 
+                       class="btn btn-sm btn-primary">
+                        <i class="bi bi-pencil"></i> Editar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Paginación (placeholder para futuras mejoras) -->
+{% if total > 20 %}
+<div class="row mt-4">
+    <div class="col-12">
+        <nav aria-label="Paginación de personajes">
+            <ul class="pagination justify-content-center">
+                <li class="page-item disabled">
+                    <span class="page-link">Anterior</span>
+                </li>
+                <li class="page-item active">
+                    <span class="page-link">1</span>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link">Siguiente</span>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<!-- Estado vacío -->
+<div class="row">
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="bi bi-person-x display-1 text-muted"></i>
+            <h3 class="mt-3">No se encontraron personajes</h3>
+            <p class="text-muted">
+                {% if filtros %}
+                    No hay personajes que coincidan con los filtros aplicados.
+                {% else %}
+                    Aún no hay personajes registrados en la base de datos.
+                {% endif %}
+            </p>
+            <div class="mt-4">
+                {% if filtros %}
+                    <a href="{{ url_for('listar_personajes') }}" class="btn btn-outline-primary me-2">
+                        <i class="bi bi-arrow-left"></i> Ver todos
+                    </a>
+                {% endif %}
+                <a href="{{ url_for('crear_personaje') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Crear primer personaje
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Modal para detalles del personaje -->
+<div class="modal fade" id="modalDetalles" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalles del Personaje</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalDetallesContent">
+                <!-- Contenido cargado dinámicamente -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block css_adicional %}
+<style>
+.personaje-card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.personaje-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.progress {
+    height: 8px;
+}
+
+.badge {
+    font-size: 0.75em;
+}
+</style>
+{% endblock %}
+
+{% block js_adicional %}
+<script>
+function mostrarDetalles(nombre) {
+    // Esta función se puede expandir para cargar detalles via AJAX
+    const modal = new bootstrap.Modal(document.getElementById('modalDetalles'));
+    document.getElementById('modalDetallesContent').innerHTML = 
+        '<div class="text-center"><div class="spinner-border" role="status"></div></div>';
+    modal.show();
+    
+    // Simulación de carga de datos
+    setTimeout(() => {
+        document.getElementById('modalDetallesContent').innerHTML = 
+            `<p>Cargando detalles de <strong>${nombre}</strong>...</p>
+             <p><em>Esta funcionalidad se puede expandir para mostrar información detallada via API.</em></p>`;
+    }, 500);
+}
+
+// Confirmar eliminación
+document.addEventListener('DOMContentLoaded', function() {
+    const formsEliminar = document.querySelectorAll('form[action*="eliminar"]');
+    formsEliminar.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            if (!confirm('¿Estás seguro de que deseas eliminar este personaje?')) {
+                e.preventDefault();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

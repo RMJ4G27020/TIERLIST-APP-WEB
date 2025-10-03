@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item active">Búsqueda Avanzada</li>
+{% endblock %}
+
+{% block icono_titulo %}
+    <i class="bi bi-search"></i>
+{% endblock %}
+
+{% block contenido %}
+<!-- Formulario de búsqueda -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-search"></i> Búsqueda Avanzada
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('buscar') }}" id="search-form">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="search-input" class="form-label">Término de búsqueda</label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text">
+                                    <i class="bi bi-search"></i>
+                                </span>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="search-input"
+                                       name="q" 
+                                       value="{{ termino }}" 
+                                       placeholder="Buscar personajes, armas, juegos, habilidades..."
+                                       autocomplete="off">
+                                <button class="btn btn-info" type="submit">
+                                    <i class="bi bi-search"></i> Buscar
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                Puedes buscar por nombre, juego, tipo de arma, habilidades, descripción, etc.
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sugerencias de búsqueda -->
+{% if not termino %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-light">
+            <div class="card-body">
+                <h6><i class="bi bi-lightbulb-fill text-warning"></i> Sugerencias de búsqueda</h6>
+                <div class="row">
+                    <div class="col-md-4">
+                        <p class="small mb-2"><strong>Por juego:</strong></p>
+                        <div class="mb-3">
+                            <span class="badge bg-light text-dark me-1 mb-1 cursor-pointer" onclick="buscarTermino('Zelda')">Zelda</span>
+                            <span class="badge bg-light text-dark me-1 mb-1 cursor-pointer" onclick="buscarTermino('Mario')">Mario</span>
+                            <span class="badge bg-light text-dark me-1 mb-1 cursor-pointer" onclick="buscarTermino('Pokemon')">Pokemon</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="small mb-2"><strong>Por tier:</strong></p>
+                        <div class="mb-3">
+                            <span class="badge bg-danger me-1 mb-1 cursor-pointer" onclick="buscarTermino('Tier S')">🏆 Tier S</span>
+                            <span class="badge bg-warning me-1 mb-1 cursor-pointer" onclick="buscarTermino('Tier A')">⭐ Tier A</span>
+                            <span class="badge bg-success me-1 mb-1 cursor-pointer" onclick="buscarTermino('Tier B')">👍 Tier B</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="small mb-2"><strong>Por habilidades:</strong></p>
+                        <div class="mb-3">
+                            <span class="badge bg-light text-dark me-1 mb-1 cursor-pointer" onclick="buscarTermino('Fuego')">Fuego</span>
+                            <span class="badge bg-light text-dark me-1 mb-1 cursor-pointer" onclick="buscarTermino('Salto')">Salto</span>
+                            <span class="badge bg-light text-dark me-1 mb-1 cursor-pointer" onclick="buscarTermino('Velocidad')">Velocidad</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Resultados de búsqueda -->
+{% if termino %}
+<div class="row mb-3">
+    <div class="col-12">
+        <h4>
+            <i class="bi bi-search"></i> 
+            Resultados para: <span class="text-primary">"{{ termino }}"</span>
+        </h4>
+        <p class="text-muted">
+            Se encontraron {{ resultados.total_resultados }} resultados
+            {% if resultados.personajes %}
+                ({{ resultados.personajes|length }} personajes
+            {% endif %}
+            {% if resultados.armas %}
+                {% if resultados.personajes %}, {% endif %}{{ resultados.armas|length }} armas)
+            {% else %}
+                {% if resultados.personajes %}){% endif %}
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+{% if resultados.total_resultados > 0 %}
+<div class="row g-4">
+    <!-- Resultados de personajes -->
+    {% if resultados.personajes %}
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-people-fill"></i> Personajes ({{ resultados.personajes|length }})
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for personaje in resultados.personajes %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge bg-{{ personaje.tier|tier_color }} me-2">
+                                        {{ personaje.tier|tier_emoji }} {{ personaje.tier }}
+                                    </span>
+                                    <h6 class="mb-0">{{ personaje.nombre }}</h6>
+                                </div>
+                                <p class="mb-1 text-muted small">
+                                    <i class="bi bi-controller"></i> {{ personaje.juego }}
+                                </p>
+                                {% if personaje.descripcion %}
+                                <p class="mb-1 small">{{ personaje.descripcion[:100] }}{% if personaje.descripcion|length > 100 %}...{% endif %}</p>
+                                {% endif %}
+                                {% if personaje.habilidades %}
+                                <div class="mt-2">
+                                    {% for habilidad in personaje.habilidades[:3] %}
+                                        <span class="badge bg-light text-dark me-1">{{ habilidad }}</span>
+                                    {% endfor %}
+                                    {% if personaje.habilidades|length > 3 %}
+                                        <span class="badge bg-secondary">+{{ personaje.habilidades|length - 3 }}</span>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="text-end ms-3">
+                                <div class="fw-bold fs-5">{{ personaje.puntuacion }}</div>
+                                <small class="text-muted">puntos</small>
+                                <div class="progress mt-1" style="width: 60px; height: 6px;">
+                                    <div class="progress-bar bg-{{ personaje.tier|tier_color }}" 
+                                         style="width: {{ personaje.puntuacion }}%"></div>
+                                </div>
+                                <div class="mt-2">
+                                    <a href="{{ url_for('editar_personaje', nombre=personaje.nombre) }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i> Editar
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if resultados.personajes|length >= 5 %}
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('listar_personajes') }}?q={{ termino }}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-right"></i> Ver todos los personajes
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Resultados de armas -->
+    {% if resultados.armas %}
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-shield-fill"></i> Armas ({{ resultados.armas|length }})
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for arma in resultados.armas %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge bg-{{ arma.tier|tier_color }} me-2">
+                                        {{ arma.tier|tier_emoji }} {{ arma.tier }}
+                                    </span>
+                                    <h6 class="mb-0">{{ arma.nombre }}</h6>
+                                </div>
+                                <p class="mb-1 text-muted small">
+                                    <i class="bi bi-hammer"></i> {{ arma.tipo }} - 
+                                    <i class="bi bi-controller"></i> {{ arma.juego }}
+                                </p>
+                                {% if arma.descripcion %}
+                                <p class="mb-1 small">{{ arma.descripcion[:80] }}{% if arma.descripcion|length > 80 %}...{% endif %}</p>
+                                {% endif %}
+                                <div class="mt-2">
+                                    <span class="badge bg-light text-dark">
+                                        {{ obtener_emoji_rareza(arma.rareza) }} {{ arma.rareza }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="text-end ms-3">
+                                <div class="fw-bold fs-5 text-danger">{{ arma.daño }}</div>
+                                <small class="text-muted">daño</small>
+                                <div class="progress mt-1" style="width: 60px; height: 6px;">
+                                    <div class="progress-bar bg-danger" 
+                                         style="width: {{ (arma.daño / 1000 * 100)|round }}%"></div>
+                                </div>
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-outline-success" 
+                                            onclick="editarArma('{{ arma.nombre }}')">
+                                        <i class="bi bi-pencil"></i> Editar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if resultados.armas|length >= 5 %}
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('listar_armas') }}?q={{ termino }}" class="btn btn-outline-success">
+                        <i class="bi bi-arrow-right"></i> Ver todas las armas
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Acciones rápidas con resultados -->
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <div class="btn-group" role="group">
+            <a href="{{ url_for('listar_personajes') }}" class="btn btn-outline-primary">
+                <i class="bi bi-people"></i> Todos los Personajes
+            </a>
+            <a href="{{ url_for('listar_armas') }}" class="btn btn-outline-success">
+                <i class="bi bi-shield"></i> Todas las Armas
+            </a>
+            <a href="{{ url_for('ver_ranking') }}" class="btn btn-outline-warning">
+                <i class="bi bi-bar-chart"></i> Ver Ranking
+            </a>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- Sin resultados -->
+<div class="row">
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="bi bi-search display-1 text-muted"></i>
+            <h3 class="mt-3">No se encontraron resultados</h3>
+            <p class="text-muted">
+                No hay personajes ni armas que coincidan con "<strong>{{ termino }}</strong>"
+            </p>
+            <div class="mt-4">
+                <h6>Sugerencias:</h6>
+                <ul class="list-unstyled text-muted">
+                    <li>• Verifica la ortografía del término</li>
+                    <li>• Intenta con palabras más generales</li>
+                    <li>• Busca por juego o tier</li>
+                    <li>• Prueba con nombres de habilidades</li>
+                </ul>
+                <div class="mt-4">
+                    <button class="btn btn-outline-primary me-2" onclick="limpiarBusqueda()">
+                        <i class="bi bi-arrow-left"></i> Nueva Búsqueda
+                    </button>
+                    <a href="{{ url_for('crear_personaje') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Crear Personaje
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- Historial de búsquedas (almacenado en localStorage) -->
+<div class="row mt-5" id="historial-busquedas" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="bi bi-clock-history"></i> Búsquedas Recientes
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="limpiarHistorial()">
+                        <i class="bi bi-trash"></i> Limpiar
+                    </button>
+                </h6>
+            </div>
+            <div class="card-body" id="historial-content">
+                <!-- Contenido cargado dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block css_adicional %}
+<style>
+.cursor-pointer {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cursor-pointer:hover {
+    transform: scale(1.05);
+}
+
+.list-group-item {
+    transition: all 0.2s ease;
+}
+
+.list-group-item:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+    transform: translateX(5px);
+}
+
+.progress {
+    border-radius: 10px;
+}
+
+#search-input {
+    box-shadow: 0 2px 10px rgba(0, 123, 255, 0.1);
+}
+
+#search-input:focus {
+    box-shadow: 0 4px 20px rgba(0, 123, 255, 0.2);
+}
+
+.badge {
+    font-size: 0.75em;
+}
+
+.card {
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}
+
+{% block js_adicional %}
+<script>
+// Funciones de búsqueda
+function buscarTermino(termino) {
+    document.getElementById('search-input').value = termino;
+    document.getElementById('search-form').submit();
+}
+
+function limpiarBusqueda() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('search-input').focus();
+}
+
+function editarArma(nombre) {
+    alert(`Funcionalidad de edición para "${nombre}" - Por implementar`);
+}
+
+function obtenerEmojiRareza(rareza) {
+    const emojis = {
+        'Legendario': '💎',
+        'Épico': '🔮',
+        'Raro': '⭐',
+        'Común': '⚪'
+    };
+    return emojis[rareza] || '⚪';
+}
+
+// Gestión del historial de búsquedas
+document.addEventListener('DOMContentLoaded', function() {
+    // Cargar historial al iniciar
+    cargarHistorial();
+    
+    // Guardar búsqueda actual en el historial
+    const termino = '{{ termino }}';
+    if (termino && termino.trim()) {
+        guardarEnHistorial(termino);
+    }
+    
+    // Autocompletado básico
+    const searchInput = document.getElementById('search-input');
+    searchInput.addEventListener('input', function() {
+        const valor = this.value;
+        if (valor.length >= 2) {
+            // Aquí se podría implementar autocompletado via AJAX
+            console.log('Buscando sugerencias para:', valor);
+        }
+    });
+    
+    // Búsqueda en tiempo real con debounce
+    let timeoutId;
+    searchInput.addEventListener('input', function() {
+        clearTimeout(timeoutId);
+        const valor = this.value;
+        
+        if (valor.length >= 3) {
+            timeoutId = setTimeout(() => {
+                console.log('Búsqueda en tiempo real:', valor);
+                // Aquí se implementaría búsqueda instantánea
+            }, 500);
+        }
+    });
+});
+
+function guardarEnHistorial(termino) {
+    let historial = JSON.parse(localStorage.getItem('historial_busquedas') || '[]');
+    
+    // Evitar duplicados
+    historial = historial.filter(item => item !== termino);
+    
+    // Agregar al inicio
+    historial.unshift(termino);
+    
+    // Mantener solo los últimos 10
+    historial = historial.slice(0, 10);
+    
+    localStorage.setItem('historial_busquedas', JSON.stringify(historial));
+    cargarHistorial();
+}
+
+function cargarHistorial() {
+    const historial = JSON.parse(localStorage.getItem('historial_busquedas') || '[]');
+    const container = document.getElementById('historial-content');
+    const historialDiv = document.getElementById('historial-busquedas');
+    
+    if (historial.length === 0) {
+        historialDiv.style.display = 'none';
+        return;
+    }
+    
+    historialDiv.style.display = 'block';
+    container.innerHTML = historial.map(termino => 
+        `<span class="badge bg-light text-dark me-2 mb-2 cursor-pointer" 
+               onclick="buscarTermino('${termino}')">${termino}</span>`
+    ).join('');
+}
+
+function limpiarHistorial() {
+    if (confirm('¿Estás seguro de que quieres limpiar el historial de búsquedas?')) {
+        localStorage.removeItem('historial_busquedas');
+        document.getElementById('historial-busquedas').style.display = 'none';
+    }
+}
+
+// Destacar términos de búsqueda en los resultados
+function destacarTerminos() {
+    const termino = '{{ termino }}';
+    if (!termino) return;
+    
+    const elementos = document.querySelectorAll('.list-group-item h6, .list-group-item p');
+    elementos.forEach(elemento => {
+        const texto = elemento.innerHTML;
+        const regex = new RegExp(`(${termino})`, 'gi');
+        elemento.innerHTML = texto.replace(regex, '<mark>$1</mark>');
+    });
+}
+
+// Ejecutar después de cargar la página
+setTimeout(destacarTerminos, 100);
+</script>
+{% endblock %}

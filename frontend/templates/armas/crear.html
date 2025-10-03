@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item">
+        <a href="{{ url_for('listar_armas') }}">Armas</a>
+    </li>
+    <li class="breadcrumb-item active">Crear Nueva</li>
+{% endblock %}
+
+{% block icono_titulo %}
+    <i class="bi bi-shield-plus-fill"></i>
+{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-shield-plus-fill"></i> Información del Arma
+                </h5>
+            </div>
+            
+            <div class="card-body">
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row g-3">
+                        <!-- Nombre del arma -->
+                        <div class="col-md-6">
+                            {{ form.nombre.label(class="form-label") }}
+                            {{ form.nombre(class="form-control" + (" is-invalid" if form.nombre.errors else "")) }}
+                            {% if form.nombre.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.nombre.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Tipo de arma -->
+                        <div class="col-md-6">
+                            {{ form.tipo.label(class="form-label") }}
+                            {{ form.tipo(class="form-select" + (" is-invalid" if form.tipo.errors else "")) }}
+                            {% if form.tipo.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.tipo.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Juego -->
+                        <div class="col-md-6">
+                            {{ form.juego.label(class="form-label") }}
+                            {{ form.juego(class="form-control" + (" is-invalid" if form.juego.errors else "")) }}
+                            {% if form.juego.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.juego.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Tier -->
+                        <div class="col-md-6">
+                            {{ form.tier.label(class="form-label") }}
+                            {{ form.tier(class="form-select" + (" is-invalid" if form.tier.errors else "")) }}
+                            {% if form.tier.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.tier.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                <strong>S:</strong> Excelente, 
+                                <strong>A:</strong> Muy bueno, 
+                                <strong>B:</strong> Bueno, 
+                                <strong>C:</strong> Regular, 
+                                <strong>D:</strong> Malo
+                            </div>
+                        </div>
+
+                        <!-- Daño -->
+                        <div class="col-md-6">
+                            {{ form.daño.label(class="form-label") }}
+                            <div class="input-group">
+                                {{ form.daño(class="form-control" + (" is-invalid" if form.daño.errors else ""), 
+                                             id="dañoInput", oninput="actualizarVisualizacion()") }}
+                                <span class="input-group-text">pts</span>
+                                {% if form.daño.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.daño.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <!-- Visualización en tiempo real -->
+                            <div class="mt-2">
+                                <div class="progress">
+                                    <div class="progress-bar bg-danger" id="dañoBar" style="width: 10%"></div>
+                                </div>
+                                <small class="text-muted">Potencia del arma (máx: 1000)</small>
+                            </div>
+                        </div>
+
+                        <!-- Rareza -->
+                        <div class="col-md-6">
+                            {{ form.rareza.label(class="form-label") }}
+                            {{ form.rareza(class="form-select" + (" is-invalid" if form.rareza.errors else "")) }}
+                            {% if form.rareza.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.rareza.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                <i class="bi bi-star"></i>
+                                <strong>Legendario:</strong> 💎 Muy raro,
+                                <strong>Épico:</strong> 🔮 Raro,
+                                <strong>Raro:</strong> ⭐ Poco común,
+                                <strong>Común:</strong> ⚪ Frecuente
+                            </div>
+                        </div>
+
+                        <!-- Descripción -->
+                        <div class="col-12">
+                            {{ form.descripcion.label(class="form-label") }}
+                            {{ form.descripcion(class="form-control" + (" is-invalid" if form.descripcion.errors else ""), 
+                                               rows="3", placeholder="Descripción opcional del arma...") }}
+                            {% if form.descripcion.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.descripcion.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                Máximo 500 caracteres (opcional)
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vista previa del arma -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h6><i class="bi bi-eye-fill"></i> Vista Previa</h6>
+                            <div class="card border-2" id="vistaPrevia">
+                                <div class="card-header" id="previaHeader">
+                                    <h6 class="mb-0" id="previaNombre">
+                                        <i class="bi bi-shield" id="previaIcono"></i>
+                                        Nombre del Arma
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <small class="text-muted">Tipo:</small>
+                                            <div id="previaTipo">-</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <small class="text-muted">Juego:</small>
+                                            <div id="previaJuego">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-6">
+                                            <small class="text-muted">Tier:</small>
+                                            <div><span class="badge" id="previaTier">A</span></div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <small class="text-muted">Rareza:</small>
+                                            <div><span class="badge" id="previaRareza">Común</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2">
+                                        <small class="text-muted">Daño:</small>
+                                        <div class="d-flex align-items-center">
+                                            <span class="fw-bold text-danger" id="previaDaño">100</span> pts
+                                            <div class="progress ms-2 flex-fill">
+                                                <div class="progress-bar bg-danger" id="previaBarra" style="width: 10%"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de acción -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <a href="{{ url_for('listar_armas') }}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left"></i> Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-check-circle"></i> Crear Arma
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block css_adicional %}
+<style>
+.progress {
+    height: 8px;
+}
+
+#vistaPrevia {
+    transition: all 0.3s ease;
+}
+
+.card-header {
+    transition: background-color 0.3s ease;
+}
+
+/* Colores para los tiers */
+.tier-s-header { background: linear-gradient(135deg, #ff6b6b, #ff4757) !important; }
+.tier-a-header { background: linear-gradient(135deg, #ffa726, #ff9800) !important; }
+.tier-b-header { background: linear-gradient(135deg, #66bb6a, #4caf50) !important; }
+.tier-c-header { background: linear-gradient(135deg, #42a5f5, #2196f3) !important; }
+.tier-d-header { background: linear-gradient(135deg, #78909c, #607d8b) !important; }
+
+.tier-s-badge { background: #ff4757 !important; }
+.tier-a-badge { background: #ff9800 !important; }
+.tier-b-badge { background: #4caf50 !important; }
+.tier-c-badge { background: #2196f3 !important; }
+.tier-d-badge { background: #607d8b !important; }
+
+/* Colores para rareza */
+.rareza-legendario { background: linear-gradient(45deg, #ffd700, #ffed4e) !important; color: #333 !important; }
+.rareza-epico { background: linear-gradient(45deg, #8b5cf6, #a855f7) !important; }
+.rareza-raro { background: linear-gradient(45deg, #3b82f6, #6366f1) !important; }
+.rareza-comun { background: #6b7280 !important; }
+</style>
+{% endblock %}
+
+{% block js_adicional %}
+<script>
+// Funciones para la vista previa en tiempo real
+function actualizarVisualizacion() {
+    const nombre = document.getElementById('nombre').value || 'Nombre del Arma';
+    const tipo = document.getElementById('tipo').value || 'Espada';
+    const juego = document.getElementById('juego').value || '-';
+    const tier = document.getElementById('tier').value || 'A';
+    const daño = document.getElementById('dañoInput').value || 100;
+    const rareza = document.getElementById('rareza').value || 'Común';
+
+    // Actualizar elementos de vista previa
+    document.getElementById('previaNombre').innerHTML = `<i class="bi bi-${obtenerIconoArma(tipo)}" id="previaIcono"></i> ${nombre}`;
+    document.getElementById('previaTipo').textContent = tipo;
+    document.getElementById('previaJuego').textContent = juego;
+    document.getElementById('previaDaño').textContent = daño;
+    
+    // Actualizar tier
+    const tierBadge = document.getElementById('previaTier');
+    const header = document.getElementById('previaHeader');
+    
+    // Emojis para tiers
+    const tierEmojis = {
+        'S': '🏆',
+        'A': '⭐',
+        'B': '👍',
+        'C': '👌',
+        'D': '👎'
+    };
+    
+    tierBadge.textContent = `${tierEmojis[tier] || '❓'} ${tier}`;
+    tierBadge.className = `badge tier-${tier.toLowerCase()}-badge text-white`;
+    
+    // Actualizar color del header
+    header.className = `card-header tier-${tier.toLowerCase()}-header text-white`;
+    
+    // Actualizar rareza
+    const rarezaBadge = document.getElementById('previaRareza');
+    const rarezaEmojis = {
+        'Legendario': '💎',
+        'Épico': '🔮',
+        'Raro': '⭐',
+        'Común': '⚪'
+    };
+    
+    rarezaBadge.textContent = `${rarezaEmojis[rareza] || '⚪'} ${rareza}`;
+    rarezaBadge.className = `badge rareza-${rareza.toLowerCase().replace('é', 'e')} text-white`;
+    
+    // Actualizar barras de progreso
+    const porcentaje = Math.max(0, Math.min(100, (daño / 1000) * 100));
+    document.getElementById('previaBarra').style.width = `${porcentaje}%`;
+    document.getElementById('dañoBar').style.width = `${porcentaje}%`;
+    
+    // Actualizar color de las barras según el tier
+    const tierColors = {
+        'S': '#ff4757',
+        'A': '#ff9800',
+        'B': '#4caf50',
+        'C': '#2196f3',
+        'D': '#607d8b'
+    };
+    
+    const color = tierColors[tier] || '#6c757d';
+    document.getElementById('previaBarra').style.backgroundColor = color;
+    document.getElementById('dañoBar').style.backgroundColor = color;
+}
+
+function obtenerIconoArma(tipo) {
+    const iconos = {
+        'Espada': 'sword',
+        'Arco': 'bullseye',
+        'Magia': 'star-fill',
+        'Hacha': 'hammer',
+        'Lanza': 'arrow-up',
+        'Pistola': 'gun',
+        'Rifle': 'crosshair'
+    };
+    return iconos[tipo] || 'shield';
+}
+
+// Event listeners para actualización en tiempo real
+document.addEventListener('DOMContentLoaded', function() {
+    const campos = ['nombre', 'tipo', 'juego', 'tier', 'dañoInput', 'rareza'];
+    
+    campos.forEach(campo => {
+        const elemento = document.getElementById(campo);
+        if (elemento) {
+            elemento.addEventListener('input', actualizarVisualizacion);
+            elemento.addEventListener('change', actualizarVisualizacion);
+        }
+    });
+    
+    // Inicializar vista previa
+    actualizarVisualizacion();
+});
+
+// Validación del formulario
+document.querySelector('form').addEventListener('submit', function(e) {
+    const nombre = document.getElementById('nombre').value.trim();
+    const tipo = document.getElementById('tipo').value;
+    const juego = document.getElementById('juego').value.trim();
+    const daño = parseInt(document.getElementById('dañoInput').value);
+    
+    if (!nombre) {
+        alert('El nombre del arma es requerido');
+        e.preventDefault();
+        return;
+    }
+    
+    if (!tipo) {
+        alert('Selecciona un tipo de arma');
+        e.preventDefault();
+        return;
+    }
+    
+    if (!juego) {
+        alert('El nombre del juego es requerido');
+        e.preventDefault();
+        return;
+    }
+    
+    if (isNaN(daño) || daño < 1 || daño > 1000) {
+        alert('El daño debe ser un número entre 1 y 1000');
+        e.preventDefault();
+        return;
+    }
+});
+
+// Sugerencias de armas según el tipo
+document.getElementById('tipo').addEventListener('change', function() {
+    const tipo = this.value;
+    const nombreInput = document.getElementById('nombre');
+    
+    const sugerencias = {
+        'Espada': ['Excálibur', 'Katana del Dragón', 'Hoja Flamígera'],
+        'Arco': ['Arco Élfico', 'Ballesta de Precisión', 'Arco del Viento'],
+        'Magia': ['Vara de Poder', 'Báculo Ancestral', 'Orbe de Fuego'],
+        'Hacha': ['Hacha Bárbara', 'Tajo Mortal', 'Hacha de Guerra'],
+        'Lanza': ['Lanza del Destino', 'Pica Sagrada', 'Asta Real'],
+        'Pistola': ['Revólver Mágico', 'Pistola de Plasma', 'Colt Legendario'],
+        'Rifle': ['Rifle de Francotirador', 'Fusil Láser', 'Carabina Élite']
+    };
+    
+    if (sugerencias[tipo] && !nombreInput.value) {
+        nombreInput.placeholder = `Ej: ${sugerencias[tipo].join(', ')}`;
+    }
+});
+
+// Actualizar daño sugerido según rareza
+document.getElementById('rareza').addEventListener('change', function() {
+    const rareza = this.value;
+    const dañoInput = document.getElementById('dañoInput');
+    
+    const dañoSugerido = {
+        'Común': 100,
+        'Raro': 300,
+        'Épico': 600,
+        'Legendario': 900
+    };
+    
+    if (!dañoInput.value || dañoInput.value == 0) {
+        dañoInput.value = dañoSugerido[rareza] || 100;
+        actualizarVisualizacion();
+    }
+});
+</script>
+{% endblock %}

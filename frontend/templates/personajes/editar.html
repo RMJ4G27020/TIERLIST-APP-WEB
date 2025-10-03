@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item">
+        <a href="{{ url_for('listar_personajes') }}">Personajes</a>
+    </li>
+    <li class="breadcrumb-item active">Editar {{ nombre }}</li>
+{% endblock %}
+
+{% block icono_titulo %}
+    <i class="bi bi-pencil-square"></i>
+{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="bi bi-pencil-square"></i> Editando: {{ nombre }}
+                </h5>
+            </div>
+            
+            <div class="card-body">
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row g-3">
+                        <!-- Nombre del personaje -->
+                        <div class="col-md-6">
+                            {{ form.nombre.label(class="form-label") }}
+                            {{ form.nombre(class="form-control" + (" is-invalid" if form.nombre.errors else "")) }}
+                            {% if form.nombre.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.nombre.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Juego -->
+                        <div class="col-md-6">
+                            {{ form.juego.label(class="form-label") }}
+                            {{ form.juego(class="form-control" + (" is-invalid" if form.juego.errors else "")) }}
+                            {% if form.juego.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.juego.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Tier -->
+                        <div class="col-md-6">
+                            {{ form.tier.label(class="form-label") }}
+                            {{ form.tier(class="form-select" + (" is-invalid" if form.tier.errors else "")) }}
+                            {% if form.tier.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.tier.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                <strong>S:</strong> Excelente, 
+                                <strong>A:</strong> Muy bueno, 
+                                <strong>B:</strong> Bueno, 
+                                <strong>C:</strong> Regular, 
+                                <strong>D:</strong> Malo
+                            </div>
+                        </div>
+
+                        <!-- Puntuación -->
+                        <div class="col-md-6">
+                            {{ form.puntuacion.label(class="form-label") }}
+                            <div class="input-group">
+                                {{ form.puntuacion(class="form-control" + (" is-invalid" if form.puntuacion.errors else ""), 
+                                                   id="puntuacionInput", oninput="actualizarVisualizacion()") }}
+                                <span class="input-group-text">/100</span>
+                                {% if form.puntuacion.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.puntuacion.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <!-- Visualización en tiempo real -->
+                            <div class="mt-2">
+                                <div class="progress">
+                                    <div class="progress-bar" id="puntuacionBar"></div>
+                                </div>
+                                <small class="text-muted">Vista previa de la puntuación</small>
+                            </div>
+                        </div>
+
+                        <!-- Descripción -->
+                        <div class="col-12">
+                            {{ form.descripcion.label(class="form-label") }}
+                            {{ form.descripcion(class="form-control" + (" is-invalid" if form.descripcion.errors else ""), 
+                                               rows="3", placeholder="Descripción opcional del personaje...") }}
+                            {% if form.descripcion.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.descripcion.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                Máximo 500 caracteres (opcional)
+                            </div>
+                        </div>
+
+                        <!-- Habilidades -->
+                        <div class="col-12">
+                            {{ form.habilidades.label(class="form-label") }}
+                            {{ form.habilidades(class="form-control" + (" is-invalid" if form.habilidades.errors else ""), 
+                                               placeholder="Ej: Salto doble, Ataque de fuego, Velocidad extrema") }}
+                            {% if form.habilidades.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.habilidades.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i>
+                                Separar habilidades con comas. Ej: "Salto, Fuego, Velocidad"
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vista previa del personaje -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h6><i class="bi bi-eye-fill"></i> Vista Previa</h6>
+                            <div class="card border-2" id="vistaPrevia">
+                                <div class="card-header" id="previaHeader">
+                                    <h6 class="mb-0" id="previaNombre">{{ form.nombre.data or 'Nombre del Personaje' }}</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <small class="text-muted">Juego:</small>
+                                            <div id="previaJuego">{{ form.juego.data or '-' }}</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <small class="text-muted">Tier:</small>
+                                            <div><span class="badge" id="previaTier">{{ form.tier.data or 'A' }}</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2">
+                                        <small class="text-muted">Puntuación:</small>
+                                        <div class="d-flex align-items-center">
+                                            <span id="previaPuntuacion">{{ form.puntuacion.data or 50 }}</span>/100
+                                            <div class="progress ms-2 flex-fill">
+                                                <div class="progress-bar" id="previaBarra"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% if form.descripcion.data %}
+                                    <div class="mt-2">
+                                        <small class="text-muted">Descripción:</small>
+                                        <p class="small mb-0" id="previaDescripcion">{{ form.descripcion.data }}</p>
+                                    </div>
+                                    {% endif %}
+                                    {% if form.habilidades.data %}
+                                    <div class="mt-2">
+                                        <small class="text-muted">Habilidades:</small>
+                                        <div id="previaHabilidades">
+                                            {% for habilidad in form.habilidades.data.split(',') if form.habilidades.data %}
+                                                <span class="badge bg-light text-dark me-1">{{ habilidad.strip() }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de acción -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <a href="{{ url_for('listar_personajes') }}" class="btn btn-outline-secondary">
+                                        <i class="bi bi-arrow-left"></i> Cancelar
+                                    </a>
+                                </div>
+                                <div>
+                                    <button type="button" class="btn btn-outline-danger me-2" 
+                                            onclick="confirmarEliminacion()">
+                                        <i class="bi bi-trash"></i> Eliminar
+                                    </button>
+                                    <button type="submit" class="btn btn-warning">
+                                        <i class="bi bi-check-circle"></i> Guardar Cambios
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Formulario oculto para eliminación -->
+                <form id="formEliminar" method="POST" 
+                      action="{{ url_for('eliminar_personaje', nombre=nombre) }}" 
+                      style="display: none;">
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block css_adicional %}
+<style>
+.progress {
+    height: 8px;
+}
+
+#vistaPrevia {
+    transition: all 0.3s ease;
+}
+
+.card-header {
+    transition: background-color 0.3s ease;
+}
+
+/* Colores para los tiers */
+.tier-s-header { background: linear-gradient(135deg, #ff6b6b, #ff4757) !important; }
+.tier-a-header { background: linear-gradient(135deg, #ffa726, #ff9800) !important; }
+.tier-b-header { background: linear-gradient(135deg, #66bb6a, #4caf50) !important; }
+.tier-c-header { background: linear-gradient(135deg, #42a5f5, #2196f3) !important; }
+.tier-d-header { background: linear-gradient(135deg, #78909c, #607d8b) !important; }
+
+.tier-s-badge { background: #ff4757 !important; }
+.tier-a-badge { background: #ff9800 !important; }
+.tier-b-badge { background: #4caf50 !important; }
+.tier-c-badge { background: #2196f3 !important; }
+.tier-d-badge { background: #607d8b !important; }
+</style>
+{% endblock %}
+
+{% block js_adicional %}
+<script>
+// Funciones para la vista previa en tiempo real
+function actualizarVisualizacion() {
+    const nombre = document.getElementById('nombre').value || 'Nombre del Personaje';
+    const juego = document.getElementById('juego').value || '-';
+    const tier = document.getElementById('tier').value || 'A';
+    const puntuacion = document.getElementById('puntuacionInput').value || 50;
+    const descripcion = document.getElementById('descripcion').value;
+    const habilidades = document.getElementById('habilidades').value;
+
+    // Actualizar elementos de vista previa
+    document.getElementById('previaNombre').textContent = nombre;
+    document.getElementById('previaJuego').textContent = juego;
+    document.getElementById('previaPuntuacion').textContent = puntuacion;
+    
+    // Actualizar tier
+    const tierBadge = document.getElementById('previaTier');
+    const header = document.getElementById('previaHeader');
+    
+    // Emojis para tiers
+    const tierEmojis = {
+        'S': '🏆',
+        'A': '⭐', 
+        'B': '👍',
+        'C': '👌',
+        'D': '👎'
+    };
+    
+    tierBadge.textContent = `${tierEmojis[tier] || '❓'} ${tier}`;
+    tierBadge.className = `badge tier-${tier.toLowerCase()}-badge text-white`;
+    
+    // Actualizar color del header
+    header.className = `card-header tier-${tier.toLowerCase()}-header text-white`;
+    
+    // Actualizar barras de progreso
+    const porcentaje = Math.max(0, Math.min(100, puntuacion));
+    document.getElementById('previaBarra').style.width = `${porcentaje}%`;
+    document.getElementById('puntuacionBar').style.width = `${porcentaje}%`;
+    
+    // Actualizar color de las barras según el tier
+    const tierColors = {
+        'S': '#ff4757',
+        'A': '#ff9800',
+        'B': '#4caf50', 
+        'C': '#2196f3',
+        'D': '#607d8b'
+    };
+    
+    const color = tierColors[tier] || '#6c757d';
+    document.getElementById('previaBarra').style.backgroundColor = color;
+    document.getElementById('puntuacionBar').style.backgroundColor = color;
+    
+    // Actualizar descripción si existe
+    const previaDescripcion = document.getElementById('previaDescripcion');
+    if (previaDescripcion) {
+        previaDescripcion.textContent = descripcion || '';
+    }
+    
+    // Actualizar habilidades si existen
+    const previaHabilidades = document.getElementById('previaHabilidades');
+    if (previaHabilidades) {
+        if (habilidades.trim()) {
+            const habilidadesArray = habilidades.split(',').map(h => h.trim()).filter(h => h);
+            previaHabilidades.innerHTML = habilidadesArray
+                .map(h => `<span class="badge bg-light text-dark me-1">${h}</span>`)
+                .join('');
+        } else {
+            previaHabilidades.innerHTML = '<span class="text-muted">Sin habilidades</span>';
+        }
+    }
+}
+
+// Event listeners para actualización en tiempo real
+document.addEventListener('DOMContentLoaded', function() {
+    const campos = ['nombre', 'juego', 'tier', 'puntuacionInput', 'descripcion', 'habilidades'];
+    
+    campos.forEach(campo => {
+        const elemento = document.getElementById(campo);
+        if (elemento) {
+            elemento.addEventListener('input', actualizarVisualizacion);
+            elemento.addEventListener('change', actualizarVisualizacion);
+        }
+    });
+    
+    // Inicializar vista previa con datos actuales
+    actualizarVisualizacion();
+});
+
+// Función para confirmar eliminación
+function confirmarEliminacion() {
+    const nombre = document.getElementById('nombre').value || '{{ nombre }}';
+    
+    if (confirm(`¿Estás seguro de que deseas eliminar el personaje "${nombre}"?\n\nEsta acción no se puede deshacer.`)) {
+        document.getElementById('formEliminar').submit();
+    }
+}
+
+// Validación del formulario
+document.querySelector('form[method="POST"]:not(#formEliminar)').addEventListener('submit', function(e) {
+    const nombre = document.getElementById('nombre').value.trim();
+    const juego = document.getElementById('juego').value.trim();
+    const puntuacion = parseInt(document.getElementById('puntuacionInput').value);
+    
+    if (!nombre) {
+        alert('El nombre del personaje es requerido');
+        e.preventDefault();
+        return;
+    }
+    
+    if (!juego) {
+        alert('El nombre del juego es requerido');
+        e.preventDefault();
+        return;
+    }
+    
+    if (isNaN(puntuacion) || puntuacion < 0 || puntuacion > 100) {
+        alert('La puntuación debe ser un número entre 0 y 100');
+        e.preventDefault();
+        return;
+    }
+});
+
+// Detectar cambios en el formulario
+let formCambiado = false;
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form[method="POST"]:not(#formEliminar)');
+    const inputs = form.querySelectorAll('input, select, textarea');
+    
+    inputs.forEach(input => {
+        input.addEventListener('change', function() {
+            formCambiado = true;
+        });
+    });
+    
+    // Advertir si hay cambios sin guardar
+    window.addEventListener('beforeunload', function(e) {
+        if (formCambiado) {
+            const mensaje = 'Tienes cambios sin guardar. ¿Estás seguro de que quieres salir?';
+            e.returnValue = mensaje;
+            return mensaje;
+        }
+    });
+    
+    // No advertir si se está enviando el formulario
+    form.addEventListener('submit', function() {
+        formCambiado = false;
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block icono_titulo %}
+    <i class="bi bi-speedometer2"></i>
+{% endblock %}
+
+{% block contenido %}
+<!-- Dashboard principal con resumen de estadísticas -->
+<div class="row g-4">
+    <!-- Tarjetas de resumen -->
+    <div class="col-md-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.totales.personajes or 0 }}</h4>
+                        <p class="card-text">Personajes</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-people-fill fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('listar_personajes') }}" class="text-white text-decoration-none">
+                    <i class="bi bi-arrow-right"></i> Ver todos
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ stats.totales.armas or 0 }}</h4>
+                        <p class="card-text">Armas</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-shield-fill fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('listar_armas') }}" class="text-white text-decoration-none">
+                    <i class="bi bi-arrow-right"></i> Ver todas
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">
+                            {% if stats.distribucion_por_tier and stats.distribucion_por_tier.S %}
+                                {{ stats.distribucion_por_tier.S }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </h4>
+                        <p class="card-text">Tier S</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-trophy-fill fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('ver_ranking') }}" class="text-dark text-decoration-none">
+                    <i class="bi bi-arrow-right"></i> Ver ranking
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">
+                            {% if stats.promedio_puntuacion_general %}
+                                {{ "%.1f"|format(stats.promedio_puntuacion_general) }}
+                            {% else %}
+                                0.0
+                            {% endif %}
+                        </h4>
+                        <p class="card-text">Promedio</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-graph-up fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('ver_estadisticas') }}" class="text-white text-decoration-none">
+                    <i class="bi bi-arrow-right"></i> Ver estadísticas
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones rápidas -->
+<div class="row mt-5">
+    <div class="col-12">
+        <h3><i class="bi bi-lightning-fill text-warning"></i> Acciones Rápidas</h3>
+    </div>
+</div>
+
+<div class="row g-3 mt-2">
+    <div class="col-md-4">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-person-plus-fill fs-1 text-primary mb-3"></i>
+                <h5 class="card-title">Agregar Personaje</h5>
+                <p class="card-text">Crea un nuevo personaje para el tierlist</p>
+                <a href="{{ url_for('crear_personaje') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Crear Personaje
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-shield-plus-fill fs-1 text-success mb-3"></i>
+                <h5 class="card-title">Agregar Arma</h5>
+                <p class="card-text">Registra una nueva arma en la base de datos</p>
+                <a href="{{ url_for('crear_arma') }}" class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> Crear Arma
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-search fs-1 text-info mb-3"></i>
+                <h5 class="card-title">Búsqueda Avanzada</h5>
+                <p class="card-text">Encuentra personajes y armas específicos</p>
+                <a href="{{ url_for('buscar') }}" class="btn btn-info">
+                    <i class="bi bi-search"></i> Buscar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top 5 del ranking -->
+{% if ranking and ranking.ranking_general %}
+<div class="row mt-5">
+    <div class="col-12">
+        <h3><i class="bi bi-star-fill text-warning"></i> Top 5 Personajes</h3>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Posición</th>
+                                <th>Personaje</th>
+                                <th>Juego</th>
+                                <th>Tier</th>
+                                <th>Puntuación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for personaje in ranking.ranking_general[:5] %}
+                            <tr>
+                                <td>
+                                    {% if loop.index == 1 %}
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="bi bi-trophy-fill"></i> #{{ loop.index }}
+                                        </span>
+                                    {% elif loop.index == 2 %}
+                                        <span class="badge bg-secondary">
+                                            <i class="bi bi-award-fill"></i> #{{ loop.index }}
+                                        </span>
+                                    {% elif loop.index == 3 %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-award-fill"></i> #{{ loop.index }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-primary">#{{ loop.index }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ personaje.nombre }}</strong>
+                                    {% if personaje.habilidades %}
+                                        <br><small class="text-muted">
+                                            {{ personaje.habilidades[:2]|join(', ') }}
+                                            {% if personaje.habilidades|length > 2 %}...{% endif %}
+                                        </small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark">{{ personaje.juego }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ personaje.tier|tier_color }}">
+                                        {{ personaje.tier|tier_emoji }} {{ personaje.tier }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <span class="fw-bold">{{ personaje.puntuacion }}</span>
+                                        <div class="progress ms-2" style="width: 60px; height: 8px;">
+                                            <div class="progress-bar bg-{{ personaje.tier|tier_color }}" 
+                                                 style="width: {{ personaje.puntuacion }}%"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% if ranking.ranking_general|length > 5 %}
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('ver_ranking') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-right"></i> Ver ranking completo
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Distribución por tiers (gráfico visual) -->
+{% if stats.distribucion_por_tier %}
+<div class="row mt-5">
+    <div class="col-12">
+        <h3><i class="bi bi-pie-chart-fill text-primary"></i> Distribución por Tier</h3>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for tier, cantidad in stats.distribucion_por_tier.items() %}
+                    <div class="col-md-2 col-6">
+                        <div class="text-center">
+                            <div class="tier-circle tier-{{ tier.lower() }} mx-auto mb-2" 
+                                 style="width: 80px; height: 80px; border-radius: 50%; 
+                                        display: flex; align-items: center; justify-content: center;">
+                                <div>
+                                    <div class="h4 mb-0 text-white">{{ tier|tier_emoji }}</div>
+                                    <div class="fw-bold text-white">{{ cantidad }}</div>
+                                </div>
+                            </div>
+                            <small class="text-muted">Tier {{ tier }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Tips y ayuda -->
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="alert alert-light border">
+            <h5><i class="bi bi-lightbulb-fill text-warning"></i> Tips para usar el sistema</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <ul class="list-unstyled">
+                        <li><i class="bi bi-check-circle text-success"></i> Usa el tier S para los mejores personajes</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Puedes filtrar por juego y tier</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Las habilidades se separan con comas</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <ul class="list-unstyled">
+                        <li><i class="bi bi-check-circle text-success"></i> El ranking se actualiza automáticamente</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Usa la búsqueda para encontrar contenido</li>
+                        <li><i class="bi bi-check-circle text-success"></i> Crea datos demo para probar el sistema</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block css_adicional %}
+<style>
+.tier-s { background: linear-gradient(135deg, #ff6b6b, #ff4757); }
+.tier-a { background: linear-gradient(135deg, #ffa726, #ff9800); }
+.tier-b { background: linear-gradient(135deg, #66bb6a, #4caf50); }
+.tier-c { background: linear-gradient(135deg, #42a5f5, #2196f3); }
+.tier-d { background: linear-gradient(135deg, #78909c, #607d8b); }
+
+.card {
+    transition: transform 0.2s ease-in-out;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}
