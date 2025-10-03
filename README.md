@@ -264,6 +264,311 @@ personajes = Personaje.objects(tier="S")
 
 ---
 
+## 7.2. Consultas a la Base de Datos usando ORM MongoEngine
+
+### 🔍 **Sintaxis Básica de Consultas**
+
+MongoEngine proporciona una API poderosa y expresiva para realizar consultas a MongoDB usando Python:
+
+#### **1. Obtener Todos los Documentos**
+```python
+# Obtener todos los personajes
+todos = Personaje.objects()
+# Equivalente PyMongo: db.personaje.find()
+
+# Obtener todas las armas
+armas = Arma.objects()
+```
+
+#### **2. Filtrar por Campo Exacto**
+```python
+# Personajes de tier S
+tier_s = Personaje.objects(tier='S')
+# Equivalente PyMongo: db.personaje.find({'tier': 'S'})
+
+# Armas de tipo "Espada"
+espadas = Arma.objects(tipo='Espada')
+
+# Múltiples filtros (AND)
+personajes_zelda_s = Personaje.objects(juego='Zelda', tier='S')
+```
+
+#### **3. Obtener Un Solo Documento**
+```python
+# Obtener el primer resultado
+link = Personaje.objects(nombre='Link').first()
+# Retorna None si no existe
+
+# Obtener o lanzar excepción
+link = Personaje.objects(nombre='Link').get()
+# Lanza DoesNotExist si no encuentra
+
+# Obtener por ID
+personaje = Personaje.objects(id=objeto_id).first()
+```
+
+#### **4. Operadores de Comparación**
+```python
+# Mayor que (gt), Mayor o igual (gte)
+personajes_fuertes = Personaje.objects(puntuacion__gt=80)
+personajes_top = Personaje.objects(puntuacion__gte=90)
+
+# Menor que (lt), Menor o igual (lte)
+personajes_debiles = Personaje.objects(puntuacion__lt=50)
+armas_basicas = Arma.objects(danio__lte=30)
+
+# No igual (ne)
+no_tier_s = Personaje.objects(tier__ne='S')
+```
+
+#### **5. Búsquedas de Texto**
+```python
+# Contiene (case-sensitive)
+personajes_link = Personaje.objects(nombre__contains='Link')
+
+# Contiene (case-insensitive)
+personajes = Personaje.objects(nombre__icontains='link')
+
+# Comienza con
+personajes_l = Personaje.objects(nombre__startswith='L')
+
+# Termina con
+personajes_terminan_o = Personaje.objects(nombre__endswith='o')
+
+# Expresiones regulares
+import re
+personajes = Personaje.objects(nombre__iregex=r'^link.*', 
+                                nombre__iregex=re.IGNORECASE)
+```
+
+#### **6. Operador IN**
+```python
+# En lista de valores
+tiers_altos = Personaje.objects(tier__in=['S', 'A'])
+# Equivalente PyMongo: db.personaje.find({'tier': {'$in': ['S', 'A']}})
+
+tipos_permitidos = Arma.objects(tipo__in=['Espada', 'Arco'])
+```
+
+#### **7. Operadores Lógicos (OR, NOT)**
+```python
+from mongoengine import Q
+
+# OR - Al menos una condición debe cumplirse
+personajes = Personaje.objects(Q(tier='S') | Q(tier='A'))
+# Tiers S o A
+
+# AND explícito (aunque se puede usar comas)
+personajes = Personaje.objects(Q(tier='S') & Q(juego='Zelda'))
+
+# NOT - Negación
+no_tier_d = Personaje.objects(Q(tier__ne='D'))
+
+# Combinaciones complejas
+query = Personaje.objects(
+    (Q(tier='S') | Q(tier='A')) & 
+    Q(juego='Zelda')
+)
+```
+
+#### **8. Ordenamiento**
+```python
+# Orden ascendente
+personajes_asc = Personaje.objects().order_by('nombre')
+# Equivalente PyMongo: db.personaje.find().sort('nombre', 1)
+
+# Orden descendente
+personajes_desc = Personaje.objects().order_by('-puntuacion')
+# El signo '-' indica descendente
+
+# Múltiples criterios
+personajes = Personaje.objects().order_by('tier', '-puntuacion')
+# Primero por tier (asc), luego por puntuación (desc)
+```
+
+#### **9. Limitación y Paginación**
+```python
+# Limitar resultados
+top_10 = Personaje.objects().order_by('-puntuacion').limit(10)
+# Equivalente PyMongo: db.personaje.find().sort('puntuacion', -1).limit(10)
+
+# Saltar registros (skip)
+segunda_pagina = Personaje.objects().skip(10).limit(10)
+
+# Slicing de Python
+primeros_5 = Personaje.objects()[:5]
+del_5_al_10 = Personaje.objects()[5:10]
+```
+
+#### **10. Contar Documentos**
+```python
+# Contar todos
+total = Personaje.objects().count()
+# Equivalente PyMongo: db.personaje.count_documents({})
+
+# Contar con filtro
+tier_s_count = Personaje.objects(tier='S').count()
+```
+
+#### **11. Verificar Existencia**
+```python
+# Verificar si existe al menos uno
+existe = Personaje.objects(nombre='Link').count() > 0
+
+# Alternativa más eficiente
+existe = Personaje.objects(nombre='Link').first() is not None
+```
+
+#### **12. Seleccionar Solo Algunos Campos**
+```python
+# Solo nombre y tier (proyección)
+personajes = Personaje.objects().only('nombre', 'tier')
+# Reduce uso de memoria y red
+
+# Excluir campos específicos
+personajes = Personaje.objects().exclude('descripcion')
+```
+
+#### **13. Consultas en Listas Embebidas**
+```python
+# Si Personaje tiene lista de habilidades
+class Personaje(Document):
+    nombre = StringField()
+    habilidades = ListField(StringField())
+
+# Buscar en lista
+con_habilidad = Personaje.objects(habilidades__in=['Volar'])
+
+# Tamaño de lista
+con_3_habilidades = Personaje.objects(habilidades__size=3)
+```
+
+#### **14. Agregaciones**
+```python
+from mongoengine import aggregation
+
+# Pipeline de agregación
+pipeline = [
+    {'$group': {
+        '_id': '$tier',
+        'count': {'$sum': 1},
+        'avg_puntuacion': {'$avg': '$puntuacion'}
+    }},
+    {'$sort': {'_id': 1}}
+]
+
+resultados = Personaje.objects().aggregate(pipeline)
+# Retorna cursor de MongoDB con resultados agregados
+```
+
+#### **15. Actualización de Documentos**
+```python
+# Actualizar un documento
+link = Personaje.objects(nombre='Link').first()
+link.puntuacion = 95
+link.save()
+
+# Actualización atómica (sin recuperar el documento)
+Personaje.objects(nombre='Link').update(set__puntuacion=95)
+# Equivalente PyMongo: db.personaje.update_one({'nombre': 'Link'}, 
+#                                                {'$set': {'puntuacion': 95}})
+
+# Incrementar valor
+Personaje.objects(nombre='Link').update(inc__puntuacion=5)
+
+# Actualizar múltiples documentos
+Personaje.objects(tier='D').update(set__tier='C')
+```
+
+#### **16. Eliminación de Documentos**
+```python
+# Eliminar un documento
+link = Personaje.objects(nombre='Link').first()
+link.delete()
+
+# Eliminar múltiples documentos
+Personaje.objects(tier='D').delete()
+
+# Eliminar todos (¡CUIDADO!)
+Personaje.objects().delete()
+```
+
+### 💡 **Ejemplos Prácticos del Proyecto**
+
+#### **Obtener Ranking Completo**
+```python
+def obtener_ranking():
+    """Obtiene ranking ordenado por tier y puntuación"""
+    return Personaje.objects().order_by('tier', '-puntuacion')
+```
+
+#### **Búsqueda Avanzada**
+```python
+def buscar_personajes(termino, tier=None, juego=None):
+    """Búsqueda con múltiples filtros"""
+    query = Q(nombre__icontains=termino) | Q(descripcion__icontains=termino)
+    
+    if tier:
+        query = query & Q(tier=tier)
+    
+    if juego:
+        query = query & Q(juego=juego)
+    
+    return Personaje.objects(query)
+```
+
+#### **Estadísticas por Tier**
+```python
+def estadisticas_por_tier():
+    """Obtiene conteo de personajes por tier"""
+    pipeline = [
+        {'$group': {
+            '_id': '$tier',
+            'count': {'$sum': 1}
+        }},
+        {'$sort': {'_id': 1}}
+    ]
+    return list(Personaje.objects().aggregate(pipeline))
+```
+
+#### **Top 5 Personajes**
+```python
+def top_5_personajes():
+    """Obtiene los 5 mejores personajes"""
+    return Personaje.objects().order_by('-puntuacion').limit(5)
+```
+
+### 🔗 **Comparación: MongoEngine vs PyMongo**
+
+| **Operación** | **MongoEngine (ORM)** | **PyMongo (Driver)** |
+|--------------|----------------------|---------------------|
+| Todos los docs | `Personaje.objects()` | `db.personaje.find()` |
+| Filtro | `Personaje.objects(tier='S')` | `db.personaje.find({'tier': 'S'})` |
+| Ordenar | `.order_by('-puntuacion')` | `.sort('puntuacion', -1)` |
+| Limitar | `.limit(10)` | `.limit(10)` |
+| Contar | `.count()` | `.count_documents({})` |
+| Actualizar | `.update(set__tier='A')` | `.update_one({}, {'$set': {'tier': 'A'}})` |
+| Eliminar | `.delete()` | `.delete_many({})` |
+
+### 📌 **Ventajas del ORM MongoEngine:**
+
+✅ **Sintaxis Pythonic**: Más legible y natural para Python  
+✅ **Validación automática**: Valida tipos y restricciones  
+✅ **Type hints**: Mejor autocompletado en IDEs  
+✅ **Menos código**: Operaciones complejas en menos líneas  
+✅ **Mantenibilidad**: Cambios en esquema centralizados en modelos  
+
+### 🎯 **Uso en el Proyecto:**
+
+Todos estos métodos de consulta se usan en `api_flask_demo.py`:
+- **GET /personajes**: `Personaje.objects()`
+- **GET /personajes/<nombre>**: `Personaje.objects(nombre=nombre).first()`
+- **GET /ranking**: `Personaje.objects().order_by('tier', '-puntuacion')`
+- **GET /buscar**: `Q(nombre__icontains=termino) | Q(descripcion__icontains=termino)`
+- **GET /stats**: Agregaciones con `aggregate()`
+
+---
+
 ## 8. Archivos Incluidos
 
 **Backend:**
